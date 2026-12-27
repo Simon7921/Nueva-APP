@@ -671,7 +671,7 @@ html[data-mode="dark"] #s-inicio .ratio-banner strong{color:#B3FAE0}
 #s-inicio .v55-ratio-action button:focus-visible{outline:3px solid #ffdf87;outline-offset:2px}
 @media(max-width:450px){#s-inicio .v55-ratio-action{font-size:10px}#s-inicio .v55-ratio-action button{min-height:36px}}
 </style>
-<link rel="stylesheet" href="sage-dashboard.css?v=18">
+<link rel="stylesheet" href="sage-dashboard.css?v=84-18">
 <style>
 /* V18 — Recordatorio de cambio de sensor (independiente de pautas clínicas) */
 .sensor-reminder{margin:12px 0 10px;padding:12px 14px;border:1px solid rgba(83,143,119,.28);border-radius:19px;background:linear-gradient(110deg,#e7f6ed,#fbf8ed);color:#244f42;box-shadow:0 7px 19px rgba(53,99,69,.10)}
@@ -1023,6 +1023,32 @@ html[data-mode=dark] .v53-warning{color:#f1d7a7}
 #s-inicio .v79-exercise-option strong{color:#b5f5d6}
 .v65-correction #v65Target[readonly]{background:#e8ede9;color:#304a3b;cursor:not-allowed}
 </style>
+<style id="v84-home-scan-compact">
+/* V83: ajuste aislado: cinco comidas en una fila y acceso escáner visible en Inicio. */
+#s-inicio .v53-workflow .mgrid{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:5px!important;min-width:0!important}
+#s-inicio .v53-workflow .mgrid .chip{min-width:0!important;min-height:45px!important;height:45px!important;padding:4px 1px!important;gap:3px!important;white-space:normal!important;overflow:visible!important;text-align:center!important;font-size:clamp(8px,2.65vw,11px)!important;letter-spacing:-.025em!important;line-height:1.05!important;box-shadow:none!important}
+#s-inicio .v53-workflow .mgrid .chip .ico{width:17px!important;height:17px!important;flex-shrink:0!important}
+#s-inicio .v53-workflow .mgrid .chip::after{display:none!important}
+#s-inicio .v83-home-scanner{display:flex;align-items:center;gap:9px;min-height:54px;padding:9px 12px;border:1px solid #a7cdbc;background:linear-gradient(140deg,#e5f2ea,#f6faf5);color:#265744;border-radius:14px;text-decoration:none;box-shadow:0 4px 12px rgba(40,85,65,.05)}
+#s-inicio .v83-home-scanner:focus-visible{outline:3px solid #397d66;outline-offset:2px}
+#s-inicio .v83-camera-icon{display:grid;place-items:center;flex:none;width:37px;height:37px;border-radius:10px;background:#c8e5d5;font-size:21px}
+#s-inicio .v83-scanner-copy{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+#s-inicio .v83-scanner-copy strong{font-size:13px;line-height:1.15;color:#244b3c}
+#s-inicio .v83-scanner-copy small{font-size:10px;line-height:1.25;color:#496d60}
+#s-inicio .v83-chevron{font-size:25px;color:#3e7963;line-height:1}
+@media(max-width:390px){#s-inicio .v53-workflow .mgrid{gap:3px!important}#s-inicio .v53-workflow .mgrid .chip{font-size:8.8px!important;min-height:44px!important;height:44px!important}#s-inicio .v53-workflow .mgrid .chip .ico{width:16px!important;height:16px!important}}
+</style>
+<style id="v87-meal-ratio-quick-edit">
+/* V87: five compact food choices and a visible mini-edit per ratio. */
+html[data-mode] #s-inicio #meals.mgrid,#s-inicio #meals.mgrid,#s-inicio .v53-workflow #meals.mgrid{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:4px!important;align-items:stretch!important;width:100%!important;overflow:visible!important}
+#s-inicio #meals .v87-meal-tile{min-width:0!important;display:flex;flex-direction:column;align-items:stretch;gap:2px}
+html[data-mode] #s-inicio #meals .v87-meal-tile .chip,#s-inicio #meals .v87-meal-tile .chip{width:100%!important;height:49px!important;min-height:49px!important;padding:3px 0!important;font-size:clamp(8px,2.5vw,11px)!important;letter-spacing:-.02em!important;line-height:1.05!important;overflow-wrap:normal!important;word-break:normal!important;white-space:normal!important;gap:2px!important;border-radius:10px!important}
+#s-inicio #meals .v87-meal-tile .chip span{display:block;max-width:100%;overflow:hidden;text-overflow:clip}
+#s-inicio #meals .v87-meal-tile .chip .ico{height:17px!important;width:17px!important;flex:none}
+#s-inicio #meals .v87-ratio-pencil{display:block;width:100%;min-height:34px;padding:2px 0!important;border:1px solid var(--border2);border-radius:9px;background:var(--surface);color:var(--text);font-weight:750;font-size:clamp(9px,2.5vw,12px);line-height:1.1;cursor:pointer}
+#s-inicio #meals .v87-ratio-none{display:flex;align-items:center;justify-content:center;min-height:34px;font-size:9px;color:var(--muted);text-align:center}
+#s-inicio #meals .v87-ratio-pencil:focus-visible{outline:3px solid #43856a;outline-offset:2px}
+</style>
 </head>
 <body>
 <button type="button" id="mobileMenuButton" class="mobile-menu-button" aria-label="Abrir menú con todas las secciones" aria-controls="mainSidebar" aria-expanded="false"><span aria-hidden="true">☰</span><span>Menú</span></button>
@@ -1066,9 +1092,9 @@ html[data-mode=dark] .v53-warning{color:#f1d7a7}
     <!-- V46: resultado principal muestra formula algebraica completa; no dosifica ni guarda insulina -->
     <section class="home-quickcalc" aria-labelledby="homeQuickTitle">
       <div class="home-quickcalc__header"><div><span class="home-quickcalc__eyebrow">ACCESO DIRECTO</span><h2 id="homeQuickTitle">⚡ Cálculo rápido</h2></div><span class="home-quickcalc__ratio" id="homeQuickRatio">Ratio según comida</span></div>
-      <div class="v55-ratio-action"><span><span id="v55LiveRatioSummary">Desayuno 1:22 · Almuerzo 1:24 · Once 1:22 · Cena 1:26</span></span><button type="button" id="editRatiosInicio" aria-label="Editar ratios para cada comida">✎ Editar ratios</button></div>
+      <div class="v55-ratio-action"><span><span id="v55LiveRatioSummary">Desayuno 1:22 · Almuerzo 1:26 · Once 1:24 · Cena 1:30</span></span><button type="button" id="editRatiosInicio" aria-label="Editar ratios para cada comida">✎ Editar ratios</button></div>
       <div class="v55-ratio-action"><span><span id="v64SensitivitySummary">Sensibilidad actual: 60 mg/dL por U</span></span><button type="button" id="editSensitivityInicio" aria-label="Editar sensibilidad">✎ Editar sensibilidad</button></div>
-      <label class="v79-exercise-option"><input type="checkbox" id="v79ExerciseMode"><span>🏃 Ejercicio: objetivo <strong>150 mg/dL</strong> en cálculo de comida</span></label>
+      <label class="v79-exercise-option"><input type="checkbox" id="v79ExerciseMode"><span>🏃 Después del ejercicio: objetivo <strong>180 mg/dL</strong> en cálculo de comida</span></label>
       <div class="home-quickcalc__inputs">
         <label>Glicemia actual <span>mg/dL</span><input id="homeQuickGlucose" type="text" inputmode="decimal" autocomplete="off" placeholder="Ej. 137" aria-describedby="homeQuickDisclaimer"></label>
         <label>Carbohidratos <span>g HC</span><input id="homeQuickCarbs" type="text" inputmode="decimal" autocomplete="off" placeholder="Ej. 66,9" aria-describedby="homeQuickDisclaimer"></label>
@@ -1130,11 +1156,12 @@ html[data-mode=dark] .v53-warning{color:#f1d7a7}
       </div>
       <div class="v71-activity-bottom"><label for="v71Minutes">Duración <small>(minutos)</small><input type="number" id="v71Minutes" inputmode="numeric" min="1" max="600" step="1" placeholder="Ej. 45"></label><button type="button" id="v71SaveExercise" class="v71-save">＋ Registrar</button></div>
       <p id="v71ExerciseStatus" class="v71-status" role="status">Selecciona actividad y duración; el registro se guardará en la bitácora.</p>
-      <div id="v71ExerciseAdvisory" class="v71-advisory" hidden><strong>⚠️ Modo ejercicio</strong><p>Para el escenario de ejercicio, el cálculo de comida usa objetivo 150 mg/dL. La corrección independiente por glicemia &gt;300 mantiene objetivo 110 mg/dL.</p></div>
+      <div id="v71ExerciseAdvisory" class="v71-advisory" hidden><strong>⚠️ Modo ejercicio</strong><p>Después del ejercicio, el cálculo de comida usa objetivo 180 mg/dL. La corrección independiente por glicemia &gt;300 mantiene objetivo 110 mg/dL.</p></div>
     </section>
     <div class="section-intro"><div class="dashboard-section-heading"><div><span class="soft-kicker">ARMA TU PLATO</span><h2>¿Qué comida vamos a preparar?</h2><p class="meal-helper">Toca una opción para buscar y agregar alimentos a tu plato.</p></div></div></div>
     <div class="v58-next-meal" id="v58MealCountdown" role="status" aria-live="off">Próxima comida según horario</div>
     <div class="mgrid" id="meals" role="group" aria-label="Selecciona la comida que quieres preparar"></div><div class="meal-selection-status" id="mealSelectionStatus" aria-live="polite"></div>
+    <a id="v83HomeScanner" class="v83-home-scanner" href="escaner/" aria-label="Abrir cámara para escanear código de barras y calcular carbohidratos por porción"><span class="v83-camera-icon" aria-hidden="true">📷</span><span class="v83-scanner-copy"><strong>Escanear código de barras</strong><small>Carbos por porción · Edita cuánto consumirá Diego</small></span><span class="v83-chevron" aria-hidden="true">›</span></a>
     <details class="ux-extra"><summary>📷 Escanear etiquetas, fotos y más opciones <span>⌄</span></summary><div class="ux-extra-inner">
     <div class="diego-home-actions" aria-label="Accesos a fotografía nutricional">
       <button class="diego-home-action" type="button" data-photo-jump="label"><span class="diego-action-emoji" aria-hidden="true">📦</span><span><b>Escanear etiqueta</b><small>Leer producto con IA si está conectada</small></span><span aria-hidden="true">›</span></button>
@@ -1280,9 +1307,9 @@ html[data-mode=dark] .v53-warning{color:#f1d7a7}
       <div class="ratio-editor-heading"><div><span class="ratio-editor-eyebrow">CONFIGURACIÓN DE COMIDAS</span><h2 id="ratioEditorHeading">Ratios actuales</h2></div><span class="ratio-editor-state">Editables</span></div>
       <div class="ratio-editor-grid" id="ratioEditorSummary" aria-live="polite">
         <div><span>🌅 Desayuno</span><strong id="ratioViewDesayuno">1:22</strong></div>
-        <div><span>🍽️ Almuerzo</span><strong id="ratioViewAlmuerzo">1:24</strong></div>
-        <div><span>☕ Once</span><strong id="ratioViewOnce">1:22</strong></div>
-        <div><span>🌙 Cena</span><strong id="ratioViewCena">1:26</strong></div>
+        <div><span>🍽️ Almuerzo</span><strong id="ratioViewAlmuerzo">1:26</strong></div>
+        <div><span>☕ Once</span><strong id="ratioViewOnce">1:24</strong></div>
+        <div><span>🌙 Cena</span><strong id="ratioViewCena">1:30</strong></div>
       </div>
       <button type="button" class="btn btn-secondary" id="editRatiosPauta" style="width:100%;margin-top:12px">✎ Editar ratios por comida</button>
       <p class="t2 small" style="margin:10px 0 0">Los cambios requieren confirmación clínica y quedan registrados en este dispositivo. No modifican las dosis históricas ni se sincronizan automáticamente con otros teléfonos.</p>
@@ -1564,9 +1591,9 @@ html[data-mode=dark] .v53-warning{color:#f1d7a7}
   var fig=readJSON('diego.v3.prefs',{});window.diegoChooseFigure(fig&&fig.fig==='bike'?'bike':'ball');
 })();
 </script>
-<script src="calc.js?v=75"></script>
+<script src="calc.js?v=87"></script>
 <script src="store.js"></script>
-<script src="app.js?v=75"></script>
+<script src="app.js?v=87"></script>
 <script src="bitacora.js?v=78"></script>
 <script src="diego-ai.js?v=31"></script>
 <script src="diego-ai-context.js?v=34"></script>
@@ -1600,7 +1627,7 @@ if($('familyStatus')){new MutationObserver(sync).observe($('familyStatus'),{subt
     var meal=(el('uxMealName')&&el('uxMealName').textContent||'').trim().toLowerCase();
     var ratio=window.Calc&&window.Calc.ratioForMeal?window.Calc.ratioForMeal(meal):null;
     var settings=window.Store&&window.Store.create?window.Store.create().loadPauta(window.Calc.PAUTA_DEFAULT):null;
-    var target=el('v79ExerciseMode')?.checked?150:(settings?Number(settings.t):NaN),sensitivity=settings?Number(settings.f):NaN;
+    var target=el('v79ExerciseMode')?.checked?180:(settings?Number(settings.t):NaN),sensitivity=settings?Number(settings.f):NaN;
     put('homeQuickRatio',ratio?'Ratio 1:'+ratio:'Sin ratio para esta comida');
     var summary=el('v55LiveRatioSummary'); if(summary&&window.Calc){var rr=window.Calc.currentRatios(); summary.textContent='Desayuno 1:'+rr.desayuno+' · Almuerzo 1:'+rr.almuerzo+' · Once 1:'+rr.once+' · Cena 1:'+rr.cena;}
     // Los datos visibles en ambas fracciones son los mismos ingresados arriba.
@@ -1613,9 +1640,13 @@ if($('familyStatus')){new MutationObserver(sync).observe($('familyStatus'),{subt
     put('homeQuickFormulaSensitivity',Number.isFinite(sensitivity)&&sensitivity>0?numeral(sensitivity):'—');
     put('homeQuickFormulaRatio',ratio||'—');
     var valid=ratio&&glucoseOk&&carbsOk&&Number.isFinite(target)&&target>=60&&target<=200&&Number.isFinite(sensitivity)&&sensitivity>0&&sensitivity<=300;
-    var food=valid?valC/ratio:NaN,correction=valid?(valG-target)/sensitivity:NaN;
-    put('homeQuickMainTotal',fmt(food+correction));put('homeQuickFoodValue',fmt(food));put('homeQuickCorrectionVisible',fmt(correction));put('homeQuickFoodDetail',fmt(food));put('homeQuickCorrection',fmt(correction));put('homeQuickTotal',fmt(food+correction));
-    put('homeQuickParams',valid?'Fórmula: (glicemia − '+numeral(target)+') ÷ '+numeral(sensitivity)+' + HC ÷ '+ratio+' · objetivo '+(el('v79ExerciseMode')?.checked?'de ejercicio (150)':'habitual')+'; sensibilidad y ratio guardados en Parámetros médicos.':'⚠️ Revisa glicemia, carbohidratos y parámetros médicos.');
+    var hypo=glucoseOk&&valG<70;
+    var food=valid&&!hypo?valC/ratio:NaN,correction=valid&&!hypo?(valG-target)/sensitivity:NaN;
+    var total=food+correction;
+    var totalText=valid&&!hypo&&total<0?'Resultado negativo · no administrar':fmt(total);
+    put('homeQuickMainTotal',hypo?'Hipoglucemia · no calcular':totalText);
+    put('homeQuickFoodValue',fmt(food));put('homeQuickCorrectionVisible',fmt(correction));put('homeQuickFoodDetail',fmt(food));put('homeQuickCorrection',fmt(correction));put('homeQuickTotal',totalText);
+    put('homeQuickParams',hypo?'⚠️ Glicemia inferior a 70 mg/dL: tratar la hipoglucemia según la pauta médica y volver a medir. No usar este cálculo para administrar insulina.':valid?'Fórmula matemática: (glicemia − '+numeral(target)+') ÷ '+numeral(sensitivity)+' + HC ÷ '+ratio+' · objetivo '+(el('v79ExerciseMode')?.checked?'después del ejercicio (180)':'habitual')+'. La corrección clínica independiente solo se contempla por encima de 300 mg/dL; este componente es matemático y NO autoriza a corregir ni inyectar.':'⚠️ Revisa glicemia, carbohidratos y parámetros médicos.');
     var summarySens=el('v64SensitivitySummary');if(summarySens)summarySens.textContent='Sensibilidad actual: '+(Number.isFinite(sensitivity)?numeral(sensitivity):'—')+' mg/dL por U';
   }
   el('v79ExerciseMode').addEventListener('change',update);
@@ -1638,7 +1669,7 @@ if($('familyStatus')){new MutationObserver(sync).observe($('familyStatus'),{subt
  const hero=home.querySelector('.sage-hero');if(!hero)return;
  const flow=document.createElement('div');flow.className='v53-workflow v54-workflow';flow.id='v53Workflow';hero.after(flow);
  const move=node=>{if(node)flow.appendChild(node)};
- move(home.querySelector('.section-intro'));move($('meals'));move($('mealSelectionStatus'));move($('v71Activity'));
+ move(home.querySelector('.section-intro'));move($('meals'));move($('mealSelectionStatus'));move($('v83HomeScanner'));move($('v71Activity'));
  // Reutiliza el cálculo clínico-matemático original: no se crea una segunda calculadora.
  const quick=home.querySelector('.home-quickcalc');move(quick);
  move($('homeFoodFavorites'));
@@ -1782,7 +1813,7 @@ if($('familyStatus')){new MutationObserver(sync).observe($('familyStatus'),{subt
     if(saved){
       const ex=$('v79ExerciseMode');if(ex){ex.checked=true;ex.dispatchEvent(new Event('change',{bubbles:true}));}
       minutes.value='';update();
-      status.textContent='✓ '+activity+' · '+n+' min guardados localmente. Objetivo 150 activado en el cálculo de comida actual (puedes desactivarlo allí). Comprueba la sincronización familiar.';
+      status.textContent='✓ '+activity+' · '+n+' min guardados localmente. Objetivo 180 activado en el cálculo de comida actual (puedes desactivarlo allí). Comprueba la sincronización familiar.';
     }else status.textContent='⚠️ No se pudo guardar. Revisa permisos de Bitácora y espacio disponible.';
   });
   // Refleja el último ejercicio confirmado en Bitácora, sin asumir ventana clínica de efecto.

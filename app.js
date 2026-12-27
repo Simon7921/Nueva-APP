@@ -71,6 +71,39 @@
       localStorage.setItem('diego.v64.sensibilidad60','1');
     }
   } catch(e) { console.warn('V64: comprobar sensibilidad en Parámetros médicos',e); }
+   // V85: pauta clínica confirmada por mensaje de la doctora el 06/12/2026.
+   // Aplica el objetivo y la sensibilidad una vez en este navegador;
+   // registra trazabilidad y NO reescribe dosis ni mediciones del pasado.
+   try {
+     var v85Flag='diego.v85.pauta06122026';
+     if (!localStorage.getItem(v85Flag)) {
+       var oldV85={t:P.t,f:P.f,r:P.r};
+       var updatedV85=Object.assign({},P,{t:110,f:60,r:21});
+       if (!S.savePauta(updatedV85)) throw new Error('No se pudo persistir la pauta');
+       P=updatedV85;
+       var v85Logs=JSON.parse(localStorage.getItem('diego.v36.medicalAudit')||'[]');
+       if (!Array.isArray(v85Logs))v85Logs=[];
+       v85Logs.unshift({at:new Date().toISOString(),before:oldV85,after:{t:110,f:60,r:21},reason:'Objetivo 110, sensibilidad 60, ratio desayuno 21 informados por la doctora el 06/12/2026. Tresiba 11 U.'});
+       localStorage.setItem('diego.v36.medicalAudit',JSON.stringify(v85Logs.slice(0,100)));
+       localStorage.setItem(v85Flag,'1');
+     }
+   }catch(e){console.warn('V85: revisa parámetros médicos en Mi pauta',e);}
+  // V87: aplicar solo una vez objetivo habitual 110 y sensibilidad 60,
+  // conservando datos y cambios manuales posteriores. Tresiba es dato visible
+  // de pauta, NO se administra ni programa desde esta aplicación.
+  try {
+    if (!localStorage.getItem('diego.v87.pauta27122026')) {
+      var before87={t:P.t,f:P.f,r:P.r};
+      var now87=Object.assign({},P,{t:110,f:60,r:22});
+      if (!S.savePauta(now87)) throw new Error('No se pudo guardar la pauta');
+      P=now87;
+      var aud87=JSON.parse(localStorage.getItem('diego.v36.medicalAudit')||'[]');
+      if(!Array.isArray(aud87))aud87=[];
+      aud87.unshift({at:new Date().toISOString(),before:before87,after:{t:110,f:60,r:22,basal:8,exerciseTarget:180},reason:'Parámetros informados por la familia el 27/12/2026. No recalcula entradas previas.'});
+      localStorage.setItem('diego.v36.medicalAudit',JSON.stringify(aud87.slice(0,100)));
+      localStorage.setItem('diego.v87.pauta27122026','1');
+    }
+  }catch(e){console.warn('V87: comprobar parámetros médicos antes de calcular',e);}
   // V35: la pauta vigente usa C.ratioForMeal, nunca el campo heredado P.r.
   // Sólo para mostrar coherencia con el ratio actual de desayuno.
   P = Object.assign({}, P, {r: C.ratioForMeal('desayuno')});
@@ -335,7 +368,11 @@
     renderDrops(h);
     renderStaples();
     renderHomeFoodFavorites();
-    $("meals").innerHTML = C.MEALS.map(function (m) { return '<button type="button" class="chip" data-m="' + m.id + '" aria-label="Armar plato para ' + esc(m.name) + '" aria-pressed="' + (plate.meal === m.id) + '">' + ico(MEAL_ICON[m.id]) + m.name + "</button>"; }).join("");
+    $("meals").innerHTML = C.MEALS.map(function (m) {
+      var r=C.ratioForMeal(m.id),editable=r!==null;
+      return '<div class="v87-meal-tile"><button type="button" class="chip" data-m="' + m.id + '" aria-label="Elegir '+esc(m.name)+'; '+(editable?'ratio 1:'+r:'sin bolo')+'" aria-pressed="' + (plate.meal === m.id) + '">' + ico(MEAL_ICON[m.id]) + '<span>'+esc(m.name)+'</span></button>' +
+        (editable?'<button type="button" class="v87-ratio-pencil" data-ratio-meal="'+m.id+'" aria-label="Editar ratio de '+esc(m.name)+', actualmente 1:'+r+'">✎ <span>1:'+r+'</span></button>':'<span class="v87-ratio-none">Sin bolo</span>') + '</div>';
+    }).join('');
     var status = $("mealSelectionStatus");
     if (status) {
       var suggestion = nextMainMeal(d), label = meal(plate.meal).name;
@@ -396,6 +433,8 @@
   var uxPlateButton = $('uxEditPlate');
   if (uxPlateButton) uxPlateButton.addEventListener('click', openPlateEditor);
   $("meals").addEventListener("click", function (e) {
+    var ratioEdit=e.target.closest('[data-ratio-meal]');
+    if (ratioEdit){e.preventDefault();ratioQuickSheet(ratioEdit.dataset.ratioMeal);return;}
     var b = e.target.closest("[data-m]"); if (!b) return;
     var target = b.dataset.m;
     function startMeal() { mealSelectionMode = "manual"; plate.meal = target; savePlate(); renderInicio(); /* Permanecer en Inicio: seleccionar comida no es navegar a Alimentos. */ }
@@ -681,7 +720,7 @@
   function renderParams() {
     refreshRatioEditorSummary();
     var d = C.PAUTA_DEFAULT, mod = !(P.t === d.t && P.f === d.f && P.r === d.r);
-    $("params").innerHTML = '<div class="kv"><span>Desayuno</span><b>1:' + C.ratioForMeal('desayuno') + '</b></div><div class="kv"><span>Almuerzo</span><b>1:' + C.ratioForMeal('almuerzo') + '</b></div><div class="kv"><span>Once</span><b>1:' + C.ratioForMeal('once') + '</b></div><div class="kv"><span>Cena</span><b>1:' + C.ratioForMeal('cena') + '</b></div><div class="kv"><span>Colaciones</span><b>Sin insulina</b></div><div class="kv"><span>Factor de sensibilidad</span><b>' + dec(P.f) + ' mg/dL</b></div><div class="kv"><span>Glucosa objetivo</span><b>' + dec(P.t) + ' mg/dL</b></div><div class="kv"><span>Basal (Tresiba)</span><b>12 U · 20:00</b></div>' + (mod ? '<div class="note warn" style="margin-top:8px">' + ico("alert") + "<div><b>Parámetros modificados</b>Distintos a la pauta indicada por la Dra. Revísalos en Perfil.</div></div>" : "");
+    $("params").innerHTML = '<div class="kv"><span>Desayuno</span><b>1:' + C.ratioForMeal('desayuno') + '</b></div><div class="kv"><span>Almuerzo</span><b>1:' + C.ratioForMeal('almuerzo') + '</b></div><div class="kv"><span>Once</span><b>1:' + C.ratioForMeal('once') + '</b></div><div class="kv"><span>Cena</span><b>1:' + C.ratioForMeal('cena') + '</b></div><div class="kv"><span>Colaciones</span><b>Sin insulina</b></div><div class="kv"><span>Factor de sensibilidad</span><b>' + dec(P.f) + ' mg/dL</b></div><div class="kv"><span>Glucosa objetivo</span><b>' + dec(P.t) + ' mg/dL</b></div><div class="kv"><span>Basal (Tresiba)</span><b>8 U · 20:00</b></div>' + (mod ? '<div class="note warn" style="margin-top:8px">' + ico("alert") + "<div><b>Parámetros modificados</b>Distintos a la pauta indicada por la Dra. Revísalos en Perfil.</div></div>" : "");
   }
   function enterPauta() {
     var nI = plate.items.length; $("pMeal").textContent = meal(plate.meal).name + " · " + (nI ? nI + (nI === 1 ? " alimento" : " alimentos") + " en el plato" : "plato vacío");
@@ -708,7 +747,12 @@
   function dec2(x) { return (Math.round((x + Number.EPSILON) * 10) / 10).toLocaleString("es-CL", { minimumFractionDigits: 1, maximumFractionDigits: 1 }); }
   function note(kind, title, txt) { return '<div class="note ' + kind + '">' + ico(kind === "info" ? "info" : "alert") + "<div><b>" + esc(title) + "</b>" + txt + "</div></div>"; }
   function compute() {
-    var g = C.num($("pg").value), c = C.num($("pc").value);
+    // V86: misma validación estricta que Inicio, sin aceptar sufijos no numéricos.
+    var parseClinicalInput=function(raw){
+      var txt=String(raw==null?'':raw).trim().replace(',','.');
+      return /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(txt)?Number(txt):NaN;
+    };
+    var g = parseClinicalInput($("pg").value), c = parseClinicalInput($("pc").value);
     var mealId = plate.meal;
     var activeRatio = C.ratioForMeal(mealId);
     // Mostrar SIEMPRE la relación exacta usada en esta consulta, incluso con datos pendientes.
@@ -748,7 +792,7 @@
       // La cifra es SOLO una simulación matemática, no una dosis recomendada.
       // Nunca guardar como unidades administradas la simulación automática.
       LAST = { g:g, c:c || 0, dose:null, corr:null, food:null, recent:pz.recent, sport:pz.sport };
-      box = '<div class="lab">RESULTADO PRINCIPAL · FÓRMULA COMPLETA · NO ES DOSIS PARA INYECTAR</div><div class="dv">' + dec2(r.total) + "<small>U teóricas</small></div>" +
+      box = '<div class="lab">RESULTADO PRINCIPAL · FÓRMULA COMPLETA · NO ES DOSIS PARA INYECTAR</div><div class="dv">' + (r.total < 0 ? 'Resultado negativo: no administrar' : dec2(r.total) + ' U matemáticas') + "</div>" +
         '<div class="brk">Por carbohidratos: ' + dec2(c) + ' g HC ÷ ' + activeRatio + ' = <b>' + dec2(r.food) + ' U</b></div>' +
         '<div class="brk">Corrección matemática: (' + dec2(g) + ' − ' + dec2(P.t) + ') ÷ ' + dec2(P.f) + ' = <b>' + dec2(r.corr) + ' U</b></div>' +
         '<div class="brk" style="font-weight:700">Fórmula completa (resultado principal): ' + dec2(r.food) + ' + (' + dec2(r.corr) + ') = ' + dec2(r.total) + ' U teóricas.</div>' +
@@ -833,7 +877,7 @@
       '<label class="f" for="pF" style="margin-top:10px">Factor de sensibilidad</label><div class="inp"><input id="pF" inputmode="decimal" value="' + dec(P.f) + '"' + dis + "><span>mg/dL</span></div>" +
       '<p class="t2 small" style="margin-top:12px"><b>Ratios vigentes por comida:</b> Desayuno 1:' + C.ratioForMeal('desayuno') + ' · Almuerzo 1:' + C.ratioForMeal('almuerzo') + ' · Once 1:' + C.ratioForMeal('once') + ' · Cena 1:' + C.ratioForMeal('cena') + '. Colaciones sin insulina. Edición protegida con historial.</p>' +
       (unlocked ? '<label class="f" for="pReason">Origen y motivo de la indicación (obligatorio)</label><input id="pReason" maxlength="180" placeholder="Ej. indicación de diabetóloga y fecha" style="width:100%;padding:12px;border:1px solid #a9b9ad;border-radius:12px"/><label style="display:flex;align-items:flex-start;gap:10px;margin:12px 0"><input type="checkbox" id="pAck" style="min-width:20px;min-height:20px"/>Confirmo que estos valores fueron indicados por el equipo tratante.</label>' : '') +
-      '<div class="err" id="pE" role="alert"></div><button class="btn btn-secondary" id="pHistory" style="margin:10px 0">Ver historial de objetivo y sensibilidad</button>' + (unlocked ? '<button class="btn btn-primary" id="pSave" style="margin-top:12px">Guardar parámetros</button><button class="btn btn-ghost" id="pReset" style="margin-top:8px">Restablecer pauta actual (110 · 60 · 12)</button>' : '<button class="btn btn-secondary" id="pUnlock" style="margin-top:12px">' + ico("lock", "s") + "Desbloquear edición</button>"), function (b) {
+      '<div class="err" id="pE" role="alert"></div><button class="btn btn-secondary" id="pHistory" style="margin:10px 0">Ver historial de objetivo y sensibilidad</button>' + (unlocked ? '<button class="btn btn-primary" id="pSave" style="margin-top:12px">Guardar parámetros</button><button class="btn btn-ghost" id="pReset" style="margin-top:8px">Restablecer pauta actual (110 · 60 · 21)</button>' : '<button class="btn btn-secondary" id="pUnlock" style="margin-top:12px">' + ico("lock", "s") + "Desbloquear edición</button>"), function (b) {
       var mh=b.querySelector('#pHistory'); if(mh) mh.onclick=function(){
         var events=[];try{events=JSON.parse(localStorage.getItem(medicalAuditKey)||'[]')||[];}catch(e){}
         openSheet('<h3 id="shT">Historial de objetivo y sensibilidad</h3><p>Solo se guarda en este teléfono. No se sincroniza.</p>'+ (events.length?events.map(function(e){return '<p class="note info"><b>'+esc(new Date(e.at).toLocaleString('es-CL'))+'</b> · '+esc(e.reason)+' · Objetivo '+esc(e.before.t)+' → '+esc(e.after.t)+' · Sensibilidad '+esc(e.before.f)+' → '+esc(e.after.f)+'</p>';}).join(''):'<p>Sin cambios registrados en esta versión.</p>')+'<button class="btn btn-secondary" id="backMed">Volver</button>',function(v){v.querySelector('#backMed').onclick=function(){paramsSheet(false);};});
@@ -854,7 +898,7 @@
       var rs = b.querySelector("#pReset"); if (rs) rs.onclick = function () {
         confirmModal({title:'Restablecer valores comunicados',text:'Objetivo 110 y sensibilidad 60. Confirma que siguen siendo los valores indicados por la médica. No usar la simulación para administrar insulina.',ok:'Confirmar restablecimiento',onOk:function(){
           var before={t:P.t,f:P.f};P=Object.assign({},C.PAUTA_DEFAULT);S.savePauta(P);
-          auditMedicalChange(before,{t:P.t,f:P.f},'Restablecimiento confirmado manualmente a pauta actual 27/11/2026');
+          auditMedicalChange(before,{t:P.t,f:P.f},'Restablecimiento confirmado manualmente según pauta vigente 06/12/2026');
           clinicalMismatch=false;closeSheet();renderPerfil();renderParams();compute();window.dispatchEvent(new Event('diego:medical-params-changed'));toast('Valores confirmados y registrados','lock');
         }});
       };
@@ -874,6 +918,37 @@
     openSheet('<h3 id="shT">Historial de cambios de ratios</h3><p class="t2 small">Registro de la cuenta en este dispositivo. No se sincroniza automáticamente con otros dispositivos. Los cálculos y dosis históricos no se modifican.</p>' +
       (entries.length ? entries.map(function(e){return '<div class="card" style="margin:10px 0;padding:12px"><b>'+esc(new Date(e.at).toLocaleString('es-CL'))+'</b><p class="t2 small">'+esc(e.reason || 'Cambio inicial')+'</p><p class="t2 small">Antes: '+esc(e.before || 'No registrado')+'</p><p class="t2 small">Después: '+esc(e.after)+'</p></div>';}).join('') : '<p class="t2 small">No hay cambios anotados en este dispositivo. Verifica los ratios vigentes por comida.</p>') +
       '<button class="btn btn-secondary" id="rhBack">Volver a ratios</button>',function(b){b.querySelector('#rhBack').onclick=ratioSheet;});
+  }
+  // Edición rápida de UN ratio desde el mismo ícono de comida.
+  function ratioQuickSheet(mealId){
+    var labels={desayuno:'Desayuno',almuerzo:'Almuerzo',once:'Once',cena:'Cena'};
+    if(!labels[mealId])return;
+    var old=C.ratioForMeal(mealId);
+    openSheet('<h3 id="shT">✎ Ratio de '+labels[mealId]+'</h3>'+
+      '<p class="t2 small">Actual: <b>1:'+old+'</b> · HC por una unidad de insulina. Cambia solo esta comida; las demás no se modifican.</p>'+
+      '<label class="f" for="v87OneRatio">Nuevo ratio</label><div class="inp"><span>1:</span><input id="v87OneRatio" type="number" inputmode="numeric" min="5" max="60" step="1" value="'+old+'" /></div>'+
+      '<p class="t2 small" style="margin-top:10px">Registra únicamente una pauta indicada o confirmada por la diabetóloga. Se guarda con historial, solo en este navegador y cuenta.</p>'+
+      '<div class="err" id="v87RatioError" role="alert"></div><button type="button" class="btn btn-primary" id="v87RatioSave">Guardar ratio</button>',function(body){
+      body.querySelector('#v87RatioSave').onclick=function(){
+        var field=body.querySelector('#v87OneRatio'),raw=field.value.trim(),n=Number(raw);
+        if(!raw||!Number.isInteger(n)||n<5||n>60){body.querySelector('#v87RatioError').textContent='Ingresa un ratio entero entre 5 y 60.';return;}
+        var current=C.currentRatios();if(n===current[mealId]){closeSheet();return;}
+        var next=Object.assign({},current);next[mealId]=n;
+        var before=Object.keys(labels).map(function(k){return k+' 1:'+current[k];}).join(' · ');
+        var after=Object.keys(labels).map(function(k){return k+' 1:'+next[k];}).join(' · ');
+        try{
+          var key=C.ratioStorageKey(),audit=ratioAudit();
+          localStorage.setItem(key,JSON.stringify(next));
+          audit.unshift({at:new Date().toISOString(),reason:'Edición directa del ratio de '+labels[mealId]+' por adulto responsable (verificar pauta médica).',before:before,after:after});
+          localStorage.setItem(ratioAuditKey(),JSON.stringify(audit.slice(0,100)));
+          if(mealId==='desayuno'){P=Object.assign({},P,{r:n});S.savePauta(P);}
+        }catch(ex){body.querySelector('#v87RatioError').textContent='No se pudo guardar. Revisa el almacenamiento del navegador.';return;}
+        closeSheet();renderPerfil();renderParams();refreshRatioEditorSummary();renderInicio();
+        if(ui.screen==='pauta')compute();
+        window.dispatchEvent(new Event('diego:ratios-changed'));
+        toast('Ratio de '+labels[mealId]+' actualizado a 1:'+n,'shield');
+      };
+    });
   }
   function ratioSheet(){
     var cur=C.currentRatios(), meals=['desayuno','almuerzo','once','cena'];
@@ -912,14 +987,14 @@
   function fichaSheet() {
     var kv = function (k, v) { return '<div class="kv"><span>' + k + "</span><b>" + v + "</b></div>"; }, sect = function (t) { return '<div class="sect" style="margin-top:16px">' + t + "</div>"; };
     openSheet('<h3 id="shT">Mi ficha de tratamiento</h3><p class="t2 small" style="margin:0 0 4px">Diabetes tipo 1. Lo que indica tu equipo médico; si te cambian algo, manda lo que diga el equipo.</p>' +
-      sect("Insulinas") + kv("Tresiba (basal)", "12 U · 20:00 todos los días") + kv("Fiasp (rápida)", "Según indicación médica solo en comidas que correspondan; colaciones sin insulina") +
+      sect("Insulinas") + kv("Tresiba (basal)", "8 U · 20:00 (horario previamente registrado; comprobar indicación vigente)") + kv("Fiasp (rápida)", "Según indicación médica solo en comidas que correspondan; colaciones sin insulina") +
       sect("Parámetros de cálculo") + kv("Desayuno", "Ratio 1:" + C.ratioForMeal("desayuno")) + kv("Almuerzo", "Ratio 1:" + C.ratioForMeal("almuerzo")) + kv("Once", "Ratio 1:" + C.ratioForMeal("once")) + kv("Cena", "Ratio 1:" + C.ratioForMeal("cena")) + kv("Colaciones", "Sin insulina") + kv("Sensibilidad", "1 U baja ~" + dec(P.f) + " mg/dL") + kv("Glucosa objetivo", dec(P.t) + " mg/dL") +
       '<p class="t2 small" style="margin:8px 0 0">Dosis = (glicemia − ' + dec(P.t) + ") ÷ " + dec(P.f) + " + HC ÷ ratio vigente de la comida. No calcular bolos para colación.</p>" +
       sect("Carbohidratos por comida") + C.MEALS.map(function (m) { return kv(m.name, m.hc + " g HC · " + (C.ratioForMeal(m.id) == null ? "Sin insulina" : "Ratio 1:" + C.ratioForMeal(m.id))); }).join("") +
       '<p class="t2 small" style="margin:6px 0 0">La colación no lleva insulina. Cualquier cálculo de la app debe verificarse con la pauta médica.</p>' +
       sect("Controles de glicemia") + '<p class="t2" style="margin:0">Antes de desayuno, almuerzo, once y cena; 2 h después de cada una; y a las 02:00.</p>' +
       sect("Otros") + kv("Vitamina D", "5 gotas al día, con el desayuno") +
-      sect("Cambios comunicados por la familia") + kv("26-11-2026 (actualización V47)", "Desayuno 1:22; almuerzo 1:24; once 1:22; cena 1:24. Confirmar con diabetóloga.") + kv("24-11-2026 (pauta previa)", "Desayuno, almuerzo, once y cena 1:22; colaciones sin insulina.") + kv("14-11-2026", "Tresiba de 15 a 14 U") + kv("15-11-2026", "Ratio de 12 a 14 g") + kv("17-11-2026", "Ratio de 14 a 16 g") + kv("19-11-2026 (tarde)", "Ratio de 16 a 14 g; Tresiba de 14 a 12 U") + kv("19-11-2026 (noche)", "Ratio de 14 a 18 g; Tresiba sin cambio (12 U)") + kv("22-11-2026", "Ratio de 18 a 20 g; Tresiba sin cambio (12 U)") + kv("23-11-2026", "Desayuno 1:20; almuerzo, once y cena 1:22; colaciones sin insulina; Tresiba 12 U") + kv("23-11-2026 (última confirmación)", "Desayuno 1:18; almuerzo 1:22; once 1:20; cena 1:22; colaciones sin insulina; Tresiba 12 U") +
+      sect("Cambios comunicados por la familia") + kv("27-12-2026 (configuración actual)", "Tresiba 8 U; desayuno 1:22; almuerzo 1:26; once 1:24; cena 1:30; objetivo habitual 110; después del ejercicio 180 mg/dL; sensibilidad 60 mg/dL/U.") + kv("06-12-2026 (doctora)", "Tresiba 11 U; desayuno 1:21; almuerzo 1:24; once 1:21; cena 1:26; objetivo 110 mg/dL; sensibilidad 60 mg/dL/U.") + kv("26-11-2026 (actualización V47)", "Desayuno 1:22; almuerzo 1:24; once 1:22; cena 1:24. Confirmar con diabetóloga.") + kv("24-11-2026 (pauta previa)", "Desayuno, almuerzo, once y cena 1:22; colaciones sin insulina.") + kv("14-11-2026", "Tresiba de 15 a 14 U") + kv("15-11-2026", "Ratio de 12 a 14 g") + kv("17-11-2026", "Ratio de 14 a 16 g") + kv("19-11-2026 (tarde)", "Ratio de 16 a 14 g; Tresiba de 14 a 12 U") + kv("19-11-2026 (noche)", "Ratio de 14 a 18 g; Tresiba sin cambio (12 U)") + kv("22-11-2026", "Ratio de 18 a 20 g; Tresiba sin cambio (12 U)") + kv("23-11-2026", "Desayuno 1:20; almuerzo, once y cena 1:22; colaciones sin insulina; Tresiba 12 U") + kv("23-11-2026 (última confirmación)", "Desayuno 1:18; almuerzo 1:22; once 1:20; cena 1:22; colaciones sin insulina; Tresiba 12 U") +
       sect("Hipoglucemia (bajo 70)") + note("warn", "Consciente y puede tragar", "15 g de azúcar rápida (jugo o bebida normal, 1 cda. de azúcar en agua). Medir a los 15 min y repetir si sigue bajo 70. Luego algo con carbohidrato lento. Si el sensor no coincide con cómo se siente, confirmar con capilar.") +
       note("danger", "Inconsciente, convulsiona o no puede tragar", "No darle nada por la boca. Ponerlo de lado, usar glucagón si hay y llevarlo a la clínica o llamar al 131 (SAMU)."));
   }

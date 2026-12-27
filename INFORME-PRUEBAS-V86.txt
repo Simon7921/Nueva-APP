@@ -1,0 +1,1 @@
+Auditoría V86: bloquea resultados de cálculo con glicemia <70; valida glicemia 0–600, HC 0–500 y parámetros de la fórmula; no acepta texto numérico ambiguo; corrige visualización basal Tresiba 11 U en Mi pauta; conserva fórmula matemática indicada y umbral >300 en corrección independiente. Las pruebas de software NO validan clínicamente la pauta ni la administración de insulina.

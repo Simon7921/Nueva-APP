@@ -7,10 +7,10 @@
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
 
-  // Ratios comunicados por la familia el 26/11/2026: desayuno y once 1:22; almuerzo 1:24; cena 1:26. Tresiba 12 U según pauta previamente informada. Confirmar con el equipo tratante antes de dosificar. t = objetivo, f = sensibilidad, r = ratio.
+  // Configuración familiar comunicada el 27/12/2026: Tresiba 8 U, desayuno 1:22, almuerzo 1:26, once 1:24, cena 1:30, objetivo habitual 110, objetivo después del ejercicio 180, sensibilidad 60. Confirmar la configuración con el equipo tratante. t = objetivo, f = sensibilidad, r = ratio.
   var PAUTA_DEFAULT = Object.freeze({ t: 110, f: 60, r: 22 });
   // Pauta comunicada el 23/11/2026: la colación NO lleva insulina.
-  var MEAL_RATIOS = Object.freeze({ desayuno: 22, colacion: null, almuerzo: 24, once: 22, cena: 26 });
+  var MEAL_RATIOS = Object.freeze({ desayuno: 22, colacion: null, almuerzo: 26, once: 24, cena: 30 });
   var RATIO_STORAGE = "diego.v35.clinicalRatios";
   // V55: ajustes personales separados por cuenta de Firebase en el navegador.
   // Si no hay sesión, se utiliza la configuración local anterior (modo invitado).
@@ -39,6 +39,37 @@
           localStorage.setItem(auditKey,JSON.stringify(audit.slice(0,100)));
           val=next;
         }
+      }
+      // V85: aplicar una sola vez la pauta explícita de la doctora a cada perfil
+      // local de Firebase. Los registros históricos no se recalculan.
+      // No sobreescribe manualmente cambios posteriores (marca por perfil).
+      var medicalKey=key+'.v85Pauta06122026';
+      if (!localStorage.getItem(medicalKey)) {
+        var old=val&&typeof val==='object'?Object.assign({},val):null;
+        var now={desayuno:21,colacion:null,almuerzo:24,once:21,cena:26};
+        localStorage.setItem(key,JSON.stringify(now));
+        var auditKeyV85='diego.v35.ratioAudit';
+        if (typeof window!=='undefined' && window.DIEGO_RATIO_USER_ID) auditKeyV85+='.uid.'+window.DIEGO_RATIO_USER_ID;
+        var logs=[];try{logs=JSON.parse(localStorage.getItem(auditKeyV85)||'[]');if(!Array.isArray(logs))logs=[];}catch(e){}
+        var label=function(x){return x?'Desayuno 1:'+x.desayuno+' · almuerzo 1:'+x.almuerzo+' · once 1:'+x.once+' · cena 1:'+x.cena:'No registrado'};
+        logs.unshift({at:new Date().toISOString(),reason:'Pauta de la doctora recibida el 06/12/2026; no modifica registros históricos.',before:label(old),after:label(now)});
+        localStorage.setItem(auditKeyV85,JSON.stringify(logs.slice(0,100)));
+        localStorage.setItem(medicalKey,'1');val=now;
+      }
+      // V87: actualización comunicada por la familia el 27/12/2026.
+      // Se aplica UNA vez por perfil. Una edición posterior desde el botón de
+      // comida no se sobrescribe al reiniciar. No modifica registros previos.
+      var newKey=key+'.v87Pauta27122026';
+      if (!localStorage.getItem(newKey)) {
+        var before87=val&&typeof val==='object'?Object.assign({},val):null;
+        var newRatios87={desayuno:22,colacion:null,almuerzo:26,once:24,cena:30};
+        localStorage.setItem(key,JSON.stringify(newRatios87));
+        var audit87='diego.v35.ratioAudit'+(typeof window!=='undefined'&&window.DIEGO_RATIO_USER_ID?'.uid.'+window.DIEGO_RATIO_USER_ID:'');
+        var rows87=[];try{rows87=JSON.parse(localStorage.getItem(audit87)||'[]');if(!Array.isArray(rows87))rows87=[];}catch(e){}
+        rows87.unshift({at:new Date().toISOString(),reason:'Actualización de parámetros comunicada por la familia el 27/12/2026. Tresiba 8 U, ratios 22/26/24/30, objetivo después de ejercicio 180. No afecta registros históricos.',before:before87?JSON.stringify(before87):'Sin registro',after:JSON.stringify(newRatios87)});
+        localStorage.setItem(audit87,JSON.stringify(rows87.slice(0,100)));
+        localStorage.setItem(newKey,'1');
+        val=newRatios87;
       }
       if (val && typeof val === 'object') ['desayuno','almuerzo','once','cena'].forEach(function(k){
         var n = Number(val[k]); if (Number.isInteger(n) && n >= 5 && n <= 60) r[k] = n;
@@ -217,13 +248,23 @@
      Devuelve también los avisos que la interfaz debe mostrar. */
   function dose(input) {
     var P = input.P || PAUTA_DEFAULT;
-    var g = num(input.g), c = num(input.c);
+    // V86: comprobar la entrada completa; parseFloat aceptaba cadenas como "150abc".
+    var strict = function(v) {
+      if (typeof v === 'number') return Number.isFinite(v) ? v : NaN;
+      var txt = String(v == null ? '' : v).trim().replace(',', '.');
+      return /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(txt) ? Number(txt) : NaN;
+    };
+    var g = strict(input.g), c = strict(input.c);
+    var t = Number(P.t), f = Number(P.f), r = Number(P.r);
     var res = { valid: false, hypo: false, corr: null, food: null, total: null, main: null, mode: "full", warnings: [], range: glucoseRange(g) };
-    if (isNaN(g)) { res.reason = "sin-glicemia"; return res; }
-    if (g < 70) { res.hypo = true; res.valid = true; res.main = 0; res.warnings.push("hipo"); return res; }
-    var cc = isNaN(c) ? 0 : c;
-    res.corr = (g - P.t) / P.f;
-    res.food = cc / P.r;
+    if (!Number.isFinite(g) || g < 0 || g > 600) { res.reason = "glicemia-invalida"; return res; }
+    if (g < 70) { res.hypo = true; res.valid = true; res.main = null; res.warnings.push("hipo"); return res; }
+    if (!Number.isFinite(c) || c < 0 || c > 500) { res.reason = "carbohidratos-invalidos"; return res; }
+    if (!(Number.isFinite(t) && t >= 60 && t <= 200 && Number.isFinite(f) && f > 0 && f <= 300 && Number.isFinite(r) && r >= 5 && r <= 60)) {
+      res.reason = "parametros-invalidos"; return res;
+    }
+    res.corr = (g - t) / f;
+    res.food = c / r;
     res.total = res.corr + res.food;
     var main = res.total;
     if (input.recent) res.warnings.push("bolo-reciente");
@@ -234,7 +275,6 @@
     if (input.sport) res.warnings.push("deporte");
     if (g >= 250) res.warnings.push("cetonas");
     if (main > 15) res.warnings.push("dosis-alta");
-    if (isNaN(c)) res.warnings.push("sin-hc");
     if (input.sym) res.warnings.push("sintomas");
     return res;
   }
